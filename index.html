@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電凝法去除海水微塑膠之智能淨水裝置模擬</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    background: radial-gradient(ellipse at top, #0a1f38 0%, #040c18 100%);
+    color: #e6f1ff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+  /* 頁頭樣式 */
+  header {
+    background: linear-gradient(90deg, rgba(0,180,255,0.12), rgba(0,220,180,0.12), rgba(0,180,255,0.12));
+    border-bottom: 2px solid #00b4ff;
+    padding: 18px 20px;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0,180,255,0.25);
+    position: relative;
+  }
+  header h1 {
+    font-size: clamp(1rem, 2.5vw, 1.8rem);
+    color: #ffffff;
+    letter-spacing: 3px;
+    text-shadow: 0 0 15px rgba(0,180,255,0.6);
+    font-weight: 600;
+  }
+  header .subtitle {
+    font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+    color: #9ddcff;
+    margin-top: 6px;
+    letter-spacing: 2px;
+    font-weight: 300;
+  }
+  .fullscreen-btn {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0,180,255,0.15);
+    border: 1px solid #00b4ff;
+    color: #9ddcff;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.3s;
+  }
+  .fullscreen-btn:hover {
+    background: rgba(0,180,255,0.3);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(0,180,255,0.4);
+  }
+  /* 核心三欄佈局 */
+  .main {
+    display: grid;
+    grid-template-columns: 260px 1fr 280px;
+    gap: 16px;
+    padding: 16px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1200px) {
+    .main {
+      grid-template-columns: 240px 1fr;
+      grid-template-areas: "control stage" "data data";
+    }
+    .main > div:nth-child(1) { grid-area: control; }
+    .main > div:nth-child(2) { grid-area: stage; }
+    .main > div:nth-child(3) { grid-area: data; }
+  }
+  @media (max-width: 768px) {
+    .main {
+      grid-template-columns: 1fr;
+      grid-template-areas: "control" "stage" "data";
+      padding: 10px;
+      gap: 12px;
+    }
+    .fullscreen-btn { display: none; }
+  }
+  /* 面板通用樣式 */
+  .panel {
+    background: rgba(10, 31, 56, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0,180,255,0.35);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .panel h2 {
+    font-size: clamp(0.95rem, 2vw, 1.05rem);
+    color: #00d4aa;
+    margin-bottom: 14px;
+    border-bottom: 1px dashed rgba(0,180,255,0.3);
+    padding-bottom: 8px;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+  }
+  .panel h3 {
+    font-size: 0.85rem;
+    color: #7fdcff;
+    margin: 12px 0 6px;
+    font-weight: 500;
+    padding-left: 8px;
+    border-left: 3px solid #00b4ff;
+  }
+  /* 按鈕樣式 */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 9px 10px;
+    margin: 5px 0;
+    background: linear-gradient(135deg, rgba(13,59,92,0.8), rgba(10,37,64,0.8));
+    color: #d6ecff;
+    border: 1px solid rgba(0,180,255,0.5);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: inherit;
+    transition: all 0.25s ease;
+    letter-spacing: 0.5px;
+    text-align: left;
+  }
+  .btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(0,180,255,0.2), rgba(0,220,180,0.2));
+    border-color: #00d4ff;
+    color: #ffffff;
+    box-shadow: 0 0 15px rgba(0,180,255,0.3);
+    transform: translateY(-1px);
+  }
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(0,220,180,0.25), rgba(0,180,255,0.25));
+    border-color: #00d4ff;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 0 12px rgba(0,220,180,0.3);
+  }
+  .btn-big {
+    padding: 12px;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, #ffb703, #fb8500);
+    color: #0a1f38;
+    border-color: #ffb703;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    margin: 10px 0;
+  }
+  .btn-big:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ffc733, #ff9500);
+    box-shadow: 0 0 20px rgba(255,183,3,0.5);
+    color: #040c18;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, rgba(92,29,29,0.8), rgba(42,10,10,0.8));
+    border-color: rgba(255,107,107,0.6);
+    color: #ffb3b3;
+    text-align: center;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,59,59,0.2));
+    color: #ffdddd;
+    box-shadow: 0 0 15px rgba(255,107,107,0.3);
+  }
+  /* 畫布區域 */
+  .stage {
+    position: relative;
+    background: rgba(4, 12, 24, 0.7);
+    border: 1px solid rgba(0,180,255,0.3);
+    border-radius: 12px;
+    overflow: hidden;
+    width: 100%;
+    height: 540px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.3);
+  }
+  @media (max-width: 1200px) { .stage { height: 480px; } }
+  @media (max-width: 768px) { .stage { height: 420px; } }
+  #beakerCanvas, #fishCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: opacity 0.4s ease;
+  }
+  #beakerCanvas { opacity: 1; z-index: 1; }
+  #fishCanvas { opacity: 0; z-index: 0; pointer-events: none; }
+  .stage.fish-mode #beakerCanvas { opacity: 0; z-index: 0; pointer-events: none; }
+  .stage.fish-mode #fishCanvas { opacity: 1; z-index: 1; pointer-events: auto; }
+  .stage-label {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    background: rgba(0, 20, 40, 0.75);
+    border: 1px solid #00b4ff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    color: #7fdcff;
+    letter-spacing: 1px;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+  }
+  .stage-status {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 20, 40, 0.8);
+    border: 1px solid #ffb703;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    color: #ffd766;
+    text-shadow: 0 0 6px rgba(255,183,3,0.5);
+    max-width: 90%;
+    text-align: center;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+    font-weight: 500;
+  }
+  /* 數據面板樣式 */
+  .data-item {
+    background: rgba(0, 30, 60, 0.5);
+    border-left: 3px solid #00b4ff;
+    padding: 10px 12px;
+    margin: 8px 0;
+    border-radius: 6px;
+    transition: all 0.3s;
+  }
+  .data-label {
+    font-size: 0.72rem;
+    color: #9ddcff;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .data-value {
+    font-size: 1.4rem;
+    color: #ffffff;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(0,180,255,0.5);
+    font-family: "Courier New", monospace;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 14px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 6px;
+    border: 1px solid rgba(0,180,255,0.25);
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00b4ff, #00d4aa, #ffb703);
+    width: 0%;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 12px rgba(0,212,170,0.5);
+    border-radius: 7px;
+  }
+  #chartCanvas {
+    width: 100%;
+    height: 100px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 6px;
+    margin-top: 8px;
+    display: block;
+    border: 1px solid rgba(0,180,255,0.2);
+  }
+  /* 原理區域 */
+  .principles {
+    max-width: 1600px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 10px 18px;
+    background: rgba(10,31,56,0.6);
+    border: 1px solid rgba(0,180,255,0.3);
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #9ddcff;
+    transition: all 0.25s;
+    font-weight: 500;
+  }
+  .tab:hover {
+    background: rgba(0,180,255,0.15);
+    color: #fff;
+  }
+  .tab.active {
+    background: rgba(0,180,255,0.2);
+    color: #ffffff;
+    border-color: #00b4ff;
+    box-shadow: 0 -2px 15px rgba(0,180,255,0.25);
+    font-weight: 600;
+  }
+  .tab-content {
+    background: rgba(10,31,56,0.65);
+    border: 1px solid rgba(0,180,255,0.35);
+    border-radius: 0 12px 12px 12px;
+    padding: 22px 26px;
+    line-height: 1.8;
+    font-size: 0.9rem;
+    color: #d0e7ff;
+    display: none;
+    backdrop-filter: blur(8px);
+  }
+  .tab-content.active { display: block; }
+  .tab-content strong { color: #ffd766; font-weight: 600; }
+  .tab-content .formula {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 12px 16px;
+    border-left: 4px solid #00d4aa;
+    margin: 12px 0;
+    font-family: "Courier New", "Consolas", monospace;
+    color: #7fffd4;
+    line-height: 2;
+    border-radius: 0 6px 6px 0;
+  }
+  .tab-content ul { margin-left: 24px; margin-top: 8px; }
+  .tab-content li { margin: 6px 0; }
+  /* 數據表格 */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 0.9rem;
+  }
+  .data-table th {
+    background: rgba(0,180,255,0.2);
+    color: #ffffff;
+    padding: 10px 12px;
+    border: 1px solid rgba(0,180,255,0.4);
+    font-weight: 600;
+    text-align: center;
+  }
+  .data-table td {
+    padding: 8px 12px;
+    border: 1px solid rgba(0,180,255,0.25);
+    text-align: center;
+    color: #d0e7ff;
+  }
+  .data-table tr:nth-child(even) { background: rgba(0,180,255,0.05); }
+  .data-table tr:hover { background: rgba(0,180,255,0.1); }
+  .highlight-row { background: rgba(255,183,3,0.1) !important; }
+  .highlight-text { color: #ffd766 !important; font-weight: 600; }
+  .table-note {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: #9ddcff;
+    line-height: 1.6;
+  }
+  /* 創新亮點卡片 */
+  .highlight-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .highlight-card {
+    background: rgba(0, 30, 60, 0.4);
+    border: 1px solid rgba(0,220,180,0.3);
+    border-radius: 10px;
+    padding: 16px;
+    transition: all 0.3s;
+  }
+  .highlight-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,220,180,0.2);
+    border-color: #00d4aa;
+  }
+  .highlight-card h4 {
+    color: #00d4aa;
+    margin-bottom: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .highlight-card p {
+    color: #b8d8ff;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  .tooltip {
+    position: absolute;
+    background: rgba(0, 20, 40, 0.9);
+    color: #ffd766;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    pointer-events: none;
+    border: 1px solid #ffb703;
+    z-index: 100;
+    display: none;
+    backdrop-filter: blur(4px);
+  }
+  /* 滾動條 */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0a1f38; }
+  ::-webkit-scrollbar-thumb { 
+    background: linear-gradient(180deg, #00b4ff, #00d4aa); 
+    border-radius: 4px; 
+  }
+  ::-webkit-scrollbar-thumb:hover { background: #00d4ff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ 電凝法去除海水微塑膠之智能淨水裝置模擬</h1>
+  <div class="subtitle">Electrocoagulation Advanced Oxidation Combined System</div>
+  <button class="fullscreen-btn" id="fullscreenBtn">⛶ 全螢幕展示</button>
+</header>
+<div class="main">
+  <!-- 左側控制面板 -->
+  <div class="panel">
+    <h2>🎛️ 實驗控制面板</h2>
+    <h3>① 選擇微塑膠粒徑</h3>
+    <button class="btn size-btn" data-size="2mm">⬤ 2 mm 大粒徑</button>
+    <button class="btn size-btn" data-size="1mm">● 1 mm 中粒徑</button>
+    <button class="btn size-btn" data-size="125um">• 125 μm 細粒徑</button>
+    <button class="btn size-btn" data-size="63um">· 63 μm 微細粒徑</button>
+    <button class="btn size-btn" data-size="lt63um">˙ &lt;63 μm 次微米級</button>
+    <button class="btn size-btn" data-size="mixed">🎨 混合粒徑樣本</button>
+    <h3>② 啟動核心反應</h3>
+    <button class="btn btn-big" id="startBtn" disabled>⚡ 啟動電凝反應</button>
+    <h3>③ 強化淨化單元</h3>
+    <button class="btn" id="filterBtn" disabled>🧫 智能格網浮渣分離</button>
+    <button class="btn" id="ohBtn" disabled>✂️ ·OH 高級氧化降解</button>
+    <h3>④ 應用場景展示</h3>
+    <button class="btn" id="fishBtn" disabled>🐟 導入水產養殖系統</button>
+    <h3>⑤ 系統控制</h3>
+    <button class="btn btn-danger" id="resetBtn">🔄 重置實驗系統</button>
+  </div>
+  <!-- 中間畫布區域 -->
+  <div class="stage" id="stage">
+    <div class="stage-label" id="stageLabel">階段 0：待機狀態 · 等待樣本投入</div>
+    <canvas id="beakerCanvas"></canvas>
+    <canvas id="fishCanvas"></canvas>
+    <div class="stage-status" id="stageStatus">請從左側選擇微塑膠粒徑，開始模擬實驗</div>
+    <div class="tooltip" id="tooltip"></div>
+  </div>
+  <!-- 右側數
